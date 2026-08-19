@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="水上趟数">
+<title>水上趟数记录</title>
+<style>
+:root {
+  --primary: #0ea5e9;
+  --primary-dark: #0284c7;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
+.app {
+  max-width: 600px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: 76px;
+}
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+
+.header {
+  padding: 16px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  border-radius: 0 0 16px 16px;
+  margin: -16px -16px 16px -16px;
+  padding-top: calc(20px + env(safe-area-inset-top));
+}
+.header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.header .sub { font-size: 13px; opacity: 0.92; margin-top: 4px; }
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.undo-btn {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+.undo-btn:active { background: rgba(255,255,255,0.35); }
+.undo-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* Home quick add */
+.project-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.project-btn {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 10px 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.1s;
+}
+.project-btn .count { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.project-btn .add-hint { font-size: 11px; opacity: 0.9; }
+.project-btn .btn-row {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin-top: 2px;
+}
+.project-btn .mini-btn {
+  flex: 1;
+  background: rgba(255,255,255,0.22);
+  border: none;
+  color: white;
+  border-radius: 6px;
+  padding: 5px 0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.project-btn .mini-btn:active { background: rgba(255,255,255,0.4); }
+.project-btn .mini-btn.minus { background: rgba(239, 68, 68, 0.55); }
+.project-btn .mini-btn.minus:active { background: rgba(239, 68, 68, 0.8); }
+.project-btn:active { transform: scale(0.98); }
+
+.today-summary {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.summary-chip {
+  background: var(--bg);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.summary-chip .num {
+  font-weight: 700;
+  color: var(--primary-dark);
+  font-size: 16px;
+  margin-left: 2px;
+}
+.summary-chip.total { background: #dbeafe; }
+
+/* Tabbar */
+.tabbar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 100;
+}
+.tab {
+  flex: 1;
+  padding: 8px 4px 6px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.tab.active { color: var(--primary); }
+.tab .icon { font-size: 20px; display: block; margin-bottom: 2px; line-height: 1; }
+
+/* Records */
+.record-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+}
+.record-item:last-child { border-bottom: none; }
+.record-count {
+  font-weight: 700;
+  color: var(--primary-dark);
+  font-size: 18px;
+  min-width: 50px;
+  text-align: center;
+  padding: 4px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.record-count:active { background: #f0f9ff; }
+.record-count.neg { color: var(--danger); }
+.record-info { flex: 1; min-width: 0; }
+.record-project { font-weight: 600; cursor: pointer; }
+.record-project:active { opacity: 0.7; }
+.record-time { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.record-time small { color: var(--primary); margin-left: 6px; }
+.record-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.edit-btn, .del-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 1;
+}
+.edit-btn { color: var(--primary); }
+.del-btn { color: var(--danger); }
+.edit-btn:active { background: #e0f2fe; }
+.del-btn:active { background: #fee2e2; }
+
+.empty {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Stats */
+.range-tabs { display: flex; gap: 6px; }
+.range-tab {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  background: var(--bg);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.range-tab.active { background: var(--primary); color: white; }
+
+.bar-chart { margin-top: 4px; }
+.bar-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.bar-label { width: 84px; }
+.bar-track {
+  flex: 1;
+  height: 20px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+  border-radius: 4px;
+  min-width: 2px;
+  transition: width 0.3s;
+}
+.bar-fill.green { background: linear-gradient(90deg, #22c55e, #16a34a); }
+.bar-value { width: 44px; text-align: right; font-weight: 600; }
+
+.total-card { text-align: center; padding: 20px; }
+.total-num { font-size: 40px; font-weight: 700; color: var(--primary-dark); }
+.total-label { color: var(--text-muted); font-size: 13px; }
+
+/* Settings & Forms */
+input[type="text"], input[type="number"], input[type="date"], input[type="time"], select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  background: white;
+  color: var(--text);
+  -webkit-appearance: none;
+  appearance: none;
+}
+input:focus, select:focus { outline: none; border-color: var(--primary); }
+.btn {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  font-family: inherit;
+}
+.btn:active { background: var(--primary-dark); }
+.btn.danger { background: var(--danger); }
+.btn.success { background: var(--success); }
+.btn.success:active { background: #16a34a; }
+.btn.outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+.btn.outline:active { background: #f0f9ff; }
+.btn.small { padding: 9px 12px; font-size: 14px; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.form-field { margin-bottom: 10px; }
+.form-field:last-child { margin-bottom: 0; }
+.field-label { font-size: 13px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+
+.project-edit {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+.project-edit input { flex: 1; }
+.project-edit .del {
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  padding: 8px 10px;
+  font-size: 18px;
+}
+.add-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+.add-row input { flex: 1; }
+.add-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 26px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 10px;
+  line-height: 1;
+}
+
+.quick-count { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.quick-count button {
+  min-width: 42px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  font-family: inherit;
+  flex: 1;
+}
+.quick-count button.selected {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.quick-count button.minus { color: var(--danger); border-color: #fecaca; }
+.quick-count button.minus.selected { background: var(--danger); color: white; border-color: var(--danger); }
+
+/* Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+}
+.modal.show { display: flex; }
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  width: 100%;
+  max-width: 360px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.modal h3 { margin: 0 0 12px 0; font-size: 17px; }
+.modal p { margin: 0; color: var(--text-muted); font-size: 14px; }
+.modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+.modal-actions .btn { flex: 1; }
+.modal-actions .btn.secondary { background: var(--bg); color: var(--text); }
+
+/* Toast */
+#toast {
+  position: fixed;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15,23,42,0.92);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 300;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  max-width: 80%;
+  text-align: center;
+}
+#toast.show { opacity: 1; }
+
+.tip { font-size: 13px; color: var(--text-muted); line-height: 1.7; }
+.tip-row { margin-top: 10px; padding: 10px; background: #f0f9ff; border-radius: 8px; font-size: 12px; color: var(--primary-dark); }
+
+.help-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--primary);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* 同步状态指示器 */
+.sync-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.18);
+  color: white;
+  font-weight: 500;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+.sync-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+.sync-dot.on { background: #22c55e; animation: pulse 1.5s infinite; }
+.sync-dot.ok { background: #22c55e; }
+.sync-dot.warn { background: #f59e0b; }
+.sync-dot.err { background: #ef4444; }
+.sync-dot.syncing { background: #3b82f6; animation: pulse 1s infinite; }
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* 只读模式：隐藏所有写入控件 */
+body.view-only .undo-btn,
+body.view-only #btn-custom-add,
+body.view-only #btn-backfill-add,
+body.view-only #card-backfill,
+body.view-only #custom-count,
+body.view-only #custom-project,
+body.view-only .project-btn,
+body.view-only .edit-btn,
+body.view-only .del-btn,
+body.view-only .add-btn,
+body.view-only #btn-save-coach,
+body.view-only #btn-add-project,
+body.view-only #btn-import-trigger,
+body.view-only #btn-clear,
+body.view-only .project-edit .del,
+body.view-only #new-project,
+body.view-only #coach-name,
+body.view-only .project-edit input,
+body.view-only #btn-export {
+  display: none !important;
+}
+body.view-only .view-badge {
+  display: inline-block !important;
+  background: #f59e0b;
+  color: white;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 6px;
+  font-weight: 600;
+}
+.view-badge { display: none; }
+
+.sync-card-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
+}
+.sync-card-row .btn { flex: 1; }
+.switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  background: #cbd5e1;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.switch-slider::before {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  left: 3px; top: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+.switch input:checked + .switch-slider { background: var(--primary); }
+.switch input:checked + .switch-slider::before { transform: translateX(20px); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 首页 ===== -->
+  <div class="page active" id="page-home">
+    <div class="header">
+      <div class="header-row">
+        <div style="flex:1; min-width:0;">
+          <h1 id="home-title">水上趟数记录</h1>
+          <div class="sub" id="home-date"></div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+          <button class="undo-btn" id="btn-undo" disabled>↶ 撤销</button>
+          <div class="sync-indicator" id="sync-indicator" style="display:none;">
+            <span class="sync-dot" id="sync-dot"></span>
+            <span id="sync-text">未启用</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">今日汇总</div>
+      <div class="today-summary" id="today-summary"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">快速记录（点 + 加一趟，点 − 减一趟）</div>
+      <div class="project-grid" id="project-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">自定义数量（可加可减）</div>
+      <div class="form-field">
+        <label class="field-label">项目</label>
+        <select id="custom-project"></select>
+      </div>
+      <label class="field-label">数量</label>
+      <div class="quick-count" id="custom-count">
+        <button data-n="-2" class="minus">−2</button>
+        <button data-n="-1" class="minus">−1</button>
+        <button data-n="1" class="selected">+1</button>
+        <button data-n="2">+2</button>
+        <button data-n="3">+3</button>
+        <button data-n="5">+5</button>
+        <button data-n="10">+10</button>
+      </div>
+      <button class="btn" style="margin-top:12px;" id="btn-custom-add">记录</button>
+    </div>
+
+    <div class="card" id="card-backfill">
+      <div class="card-title">补录历史（选之前的日期）</div>
+      <div class="form-field">
+        <label class="field-label">日期</label>
+        <input type="date" id="backfill-date">
+      </div>
+      <div class="form-field">
+        <label class="field-label">项目</label>
+        <select id="backfill-project"></select>
+      </div>
+      <label class="field-label">数量</label>
+      <div class="quick-count" id="backfill-count">
+        <button data-n="1" class="selected">1</button>
+        <button data-n="2">2</button>
+        <button data-n="3">3</button>
+        <button data-n="5">5</button>
+        <button data-n="10">10</button>
+      </div>
+      <button class="btn success" style="margin-top:12px;" id="btn-backfill-add">补录</button>
+      <div class="tip-row">ℹ️ 补录会按你选择的日期时间计入统计；也可在「记录」页面点任一条记录修改时间或数量</div>
+    </div>
+  </div>
+
+  <!-- ===== 记录 ===== -->
+  <div class="page" id="page-records">
+    <div class="header">
+      <h1>记录列表</h1>
+      <div class="sub" id="records-count"></div>
+    </div>
+    <div class="card" style="padding:0;">
+      <div id="records-list"></div>
+    </div>
+    <div class="tip">
+      💡 点「数字」或「✎」可直接修改数量与时间，「✕」删除整条，修正误触很方便。
+    </div>
+  </div>
+
+  <!-- ===== 统计 ===== -->
+  <div class="page" id="page-stats">
+    <div class="header">
+      <h1>统计</h1>
+      <div class="sub" id="stats-range-label"></div>
+    </div>
+    <div class="card" style="padding:12px;">
+      <div class="range-tabs" id="range-tabs">
+        <div class="range-tab active" data-range="today">今日</div>
+        <div class="range-tab" data-range="week">本周</div>
+        <div class="range-tab" data-range="month">本月</div>
+        <div class="range-tab" data-range="all">全部</div>
+      </div>
+    </div>
+    <div class="card total-card">
+      <div class="total-num" id="stats-total">0</div>
+      <div class="total-label">总趟数</div>
+    </div>
+    <div class="card">
+      <div class="card-title">按项目分布</div>
+      <div class="bar-chart" id="stats-projects"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">按日期分布（近 10 天）</div>
+      <div class="bar-chart" id="stats-dates"></div>
+    </div>
+  </div>
+
+  <!-- ===== 设置 ===== -->
+  <div class="page" id="page-settings">
+    <div class="header">
+      <h1>设置</h1>
+    </div>
+
+    <div class="card">
+      <div class="card-title">教练信息</div>
+      <label class="field-label">教练姓名</label>
+      <input type="text" id="coach-name" placeholder="输入教练姓名">
+      <button class="btn" style="margin-top:12px;" id="btn-save-coach">保存</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">项目管理</div>
+      <div id="project-list"></div>
+      <div class="add-row">
+        <input type="text" id="new-project" placeholder="新增项目名称">
+        <button class="add-btn" id="btn-add-project">+</button>
+      </div>
+    </div>
+
+    <div class="card" id="card-sync">
+      <div class="card-title">云端同步（多端共享）</div>
+      <div class="switch-row">
+        <span style="font-size:14px;">启用云端同步</span>
+        <label class="switch">
+          <input type="checkbox" id="sync-enabled">
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <div id="sync-fields" style="display:none; margin-top:12px;">
+        <div class="form-field">
+          <label class="field-label">Bin ID（在 jsonbin.io 创建后获得）</label>
+          <input type="text" id="sync-bin-id" placeholder="例如：6a1b2c3d4e5f6012345abcdef">
+        </div>
+        <div class="form-field">
+          <label class="field-label">X-Master-Key（API Key）</label>
+          <input type="text" id="sync-api-key" placeholder="$2a$10$xxxxxxxxxxxxx..." style="font-family:monospace; font-size:12px;">
+        </div>
+        <button class="btn outline" id="btn-sync-test">测试连接</button>
+        <div class="sync-card-row">
+          <button class="btn outline" id="btn-sync-upload">上传本地到云端</button>
+          <button class="btn outline" id="btn-sync-download">从云端下载</button>
+        </div>
+        <div class="tip-row" id="sync-tip">
+          <b>使用步骤：</b><br>
+          1. 访问 <a href="https://jsonbin.io" target="_blank" style="color:var(--primary)">jsonbin.io</a> 免费注册账号<br>
+          2. 点 "Create a Bin" → 内容填 <code>{"records":[]}</code> → 保存<br>
+          3. 创建后会看到 Bin ID（在 URL 里那串字符）<br>
+          4. 在右上角头像 → API Keys → 复制 X-Master-Key<br>
+          5. 把这两个值填到上面，点「测试连接」即可<br>
+          <br>
+          <b>只读模式（给教练看）：</b>把下面这个 URL 发给教练，他打开后只能查看、不能修改：<br>
+          <code id="view-url" style="word-break:break-all; font-size:11px;"></code>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">数据管理</div>
+      <button class="btn outline" id="btn-export">导出数据（备份）</button>
+      <button class="btn outline" style="margin-top:8px;" id="btn-import-trigger">导入数据</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;">
+      <button class="btn danger" style="margin-top:8px;" id="btn-clear">清空所有数据</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">使用说明</div>
+      <div class="tip">
+        · 首页点项目卡 +1 加一趟，点「−1」按钮减一趟<br>
+        · 顶部「↶ 撤销」按钮可撤销上一次操作<br>
+        · 「自定义数量」支持一次加/减多趟（选负数即可减）<br>
+        · 「补录历史」可录入之前日期的数据<br>
+        · 「记录」页面点数字或 ✎ 可修改任意条的数量、项目、时间<br>
+        · 启用云端同步后，数据自动上传到云端，5 秒自动拉取<br>
+        · URL 加 <code>?view=1</code> 进入只读模式（教练查看用）<br>
+        · 未启用同步时，数据保存在本机浏览器，不联网<br>
+        · 建议定期导出数据备份<br>
+        · 手机浏览器打开后，可「添加到主屏幕」像 App 一样使用
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <div class="tab active" data-page="home"><span class="icon">🏠</span>首页</div>
+    <div class="tab" data-page="records"><span class="icon">📋</span>记录</div>
+    <div class="tab" data-page="stats"><span class="icon">📊</span>统计</div>
+    <div class="tab" data-page="settings"><span class="icon">⚙️</span>设置</div>
+  </nav>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal" id="confirm-modal">
+  <div class="modal-content">
+    <h3 id="modal-title">确认</h3>
+    <p id="modal-msg"></p>
+    <div class="modal-actions">
+      <button class="btn secondary" id="modal-cancel">取消</button>
+      <button class="btn danger" id="modal-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑记录弹窗 -->
+<div class="modal" id="edit-modal">
+  <div class="modal-content">
+    <h3 id="edit-title">编辑记录</h3>
+    <div class="form-field">
+      <label class="field-label">项目</label>
+      <select id="edit-project"></select>
+    </div>
+    <div class="form-field">
+      <label class="field-label">数量（可填负数表示扣减）</label>
+      <input type="number" id="edit-count" step="1">
+    </div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label class="field-label">日期</label>
+        <input type="date" id="edit-date">
+      </div>
+      <div class="form-field">
+        <label class="field-label">时间</label>
+        <input type="time" id="edit-time">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="edit-cancel">取消</button>
+      <button class="btn" id="edit-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===== 数据存储 =====
+const KEY = 'water_records_v1';
+const KEY_COACH = 'water_coach_v1';
+const KEY_PROJECTS = 'water_projects_v1';
+const KEY_UNDO = 'water_undo_v1';
+const KEY_SYNC = 'water_sync_v1';
+
+let records = JSON.parse(localStorage.getItem(KEY) || '[]');
+let projects = JSON.parse(localStorage.getItem(KEY_PROJECTS) || 'null') || ['摩托艇', '法拉利', '小黄鸭'];
+let coach = localStorage.getItem(KEY_COACH) || '';
+let undoStack = JSON.parse(localStorage.getItem(KEY_UNDO) || '[]');
+let syncConfig = JSON.parse(localStorage.getItem(KEY_SYNC) || '{}');
+if (!syncConfig.enabled) syncConfig.enabled = false;
+
+// 演示模式：URL 加 ?demo=sync 自动启用本地后端（沙箱同步服务），无需配置
+const demoSync = new URLSearchParams(location.search).get('demo') === 'sync';
+// 生产模式：URL 加 ?sync=后端公网地址 自动启用，如 ?sync=https://xxx.onrender.com
+const syncEndpointParam = new URLSearchParams(location.search).get('sync');
+
+if (syncEndpointParam) {
+  syncConfig.enabled = true;
+  syncConfig.provider = 'local';
+  syncConfig.endpoint = syncEndpointParam.replace(/\/$/, '') + '/api/sync';
+  syncConfig.binId = '';
+  syncConfig.apiKey = '';
+} else if (demoSync) {
+  syncConfig.enabled = true;
+  syncConfig.provider = 'local';
+  syncConfig.endpoint = '/api/sync';
+  syncConfig.binId = '';
+  syncConfig.apiKey = '';
+}
+
+// 只读模式：URL 带 ?view=1
+const viewMode = new URLSearchParams(location.search).get('view') === '1';
+if (viewMode) document.body.classList.add('view-only');
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(records));
+  localStorage.setItem(KEY_PROJECTS, JSON.stringify(projects));
+  localStorage.setItem(KEY_COACH, coach);
+  localStorage.setItem(KEY_UNDO, JSON.stringify(undoStack));
+  localStorage.setItem(KEY_SYNC, JSON.stringify(syncConfig));
+}
+
+// 写操作完成后的统一钩子：本地已保存，触发云端推送
+let localLastUpdate = parseInt(localStorage.getItem('water_local_update') || '0');
+function afterWrite() {
+  localLastUpdate = Date.now();
+  localStorage.setItem('water_local_update', String(localLastUpdate));
+  if (viewMode) return;
+  const ready = syncConfig.enabled && (syncConfig.provider === 'local' || (syncConfig.binId && syncConfig.apiKey));
+  if (ready) syncPushAll();
+}
+
+// ===== 云端同步（jsonbin.io） =====
+let isSyncing = false;
+let syncTimer = null;
+
+function setSyncStatus(state, text) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-text');
+  const ind = document.getElementById('sync-indicator');
+  if (!ind) return;
+  ind.style.display = syncConfig.enabled ? 'inline-flex' : 'none';
+  if (!syncConfig.enabled) { txt.textContent = ''; return; }
+  dot.className = 'sync-dot ' + state;
+  txt.textContent = text;
+}
+
+async function syncPushAll() {
+  if (!syncConfig.enabled) return;
+  if (syncConfig.provider !== 'local' && (!syncConfig.binId || !syncConfig.apiKey)) return;
+  if (isSyncing) return; // 防止并发
+  isSyncing = true;
+  setSyncStatus('syncing', '同步中...');
+  try {
+    const payload = {
+      records, projects, coach,
+      lastUpdate: localLastUpdate || Date.now()
+    };
+    let res;
+    if (syncConfig.provider === 'local') {
+      // 本地后端模式
+      res = await fetch(syncConfig.endpoint || '/api/sync', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('PUT 失败: ' + res.status);
+      const result = await res.json();
+      localLastUpdate = result.lastUpdate || Date.now();
+      localStorage.setItem('water_local_update', String(localLastUpdate));
+    } else {
+      // jsonbin.io 模式
+      res = await fetch('https://api.jsonbin.io/v3/b/' + syncConfig.binId, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': syncConfig.apiKey
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('PUT 失败: ' + res.status);
+    }
+    setSyncStatus('ok', '已同步');
+  } catch (e) {
+    setSyncStatus('err', '同步失败');
+    console.warn('syncPushAll error:', e);
+  }
+  isSyncing = false;
+}
+
+async function syncPull(silent) {
+  if (!syncConfig.enabled) return;
+  if (syncConfig.provider !== 'local' && !syncConfig.binId) return;
+  if (isSyncing) return;
+  isSyncing = true;
+  if (!silent) setSyncStatus('syncing', '拉取中...');
+  try {
+    let data;
+    if (syncConfig.provider === 'local') {
+      const res = await fetch(syncConfig.endpoint || '/api/sync', { method: 'GET' });
+      if (!res.ok) throw new Error('GET 失败: ' + res.status);
+      data = await res.json();
+    } else {
+      const headers = {};
+      if (syncConfig.apiKey) headers['X-Master-Key'] = syncConfig.apiKey;
+      const res = await fetch('https://api.jsonbin.io/v3/b/' + syncConfig.binId + '/latest', {
+        method: 'GET',
+        headers
+      });
+      if (!res.ok) throw new Error('GET 失败: ' + res.status);
+      data = await res.json();
+      data = data.record || {};
+    }
+    const remoteUpdate = data.lastUpdate || 0;
+    // 仅当云端比本地新时覆盖
+    if (remoteUpdate > (localLastUpdate || 0)) {
+      if (Array.isArray(data.records)) records = data.records;
+      if (Array.isArray(data.projects)) projects = data.projects;
+      if (typeof data.coach === 'string') coach = data.coach;
+      localLastUpdate = remoteUpdate;
+      localStorage.setItem('water_local_update', String(localLastUpdate));
+      save();
+      renderAll();
+    }
+    setSyncStatus('ok', '已同步');
+  } catch (e) {
+    setSyncStatus('err', '同步失败');
+    console.warn('syncPull error:', e);
+  }
+  isSyncing = false;
+}
+
+function startSyncPolling() {
+  if (syncTimer) clearInterval(syncTimer);
+  const ready = syncConfig.enabled && (syncConfig.provider === 'local' || syncConfig.binId);
+  if (ready) {
+    syncTimer = setInterval(() => syncPull(true), 5000);
+  }
+}
+
+// ===== 工具函数 =====
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function todayStr(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.getMonth()+1 + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function toDateInputValue(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function toTimeInputValue(ts) {
+  const d = new Date(ts);
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function startOfDay(d) { const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function startOfWeek(d) { const x = startOfDay(d); const day = (x.getDay() + 6) % 7; x.setDate(x.getDate() - day); return x; }
+function startOfMonth(d) { const x = startOfDay(d); x.setDate(1); return x; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function refreshUndoBtn() {
+  const btn = document.getElementById('btn-undo');
+  if (btn) btn.disabled = undoStack.length === 0;
+}
+
+function pushUndo(action) {
+  // action: { type: 'add', rec } | { type: 'del', rec } | { type: 'edit', before, after } | { type: 'bulkAdd', recs } | { type: 'clear', recs }
+  undoStack.push(action);
+  if (undoStack.length > 30) undoStack = undoStack.slice(-30);
+  save();
+  refreshUndoBtn();
+}
+
+document.getElementById('btn-undo').addEventListener('click', () => {
+  if (undoStack.length === 0) return;
+  const act = undoStack.pop();
+  save();
+  refreshUndoBtn();
+  let msg = '已撤销';
+  switch (act.type) {
+    case 'add':
+      records = records.filter(r => r.id !== act.rec.id);
+      msg = '已撤销增加：' + act.rec.project + (act.rec.count>0?' +':' ') + act.rec.count;
+      break;
+    case 'del':
+      records.push(act.rec);
+      msg = '已撤销删除：' + act.rec.project;
+      break;
+    case 'edit':
+      records = records.map(r => r.id === act.before.id ? {...act.before} : r);
+      msg = '已撤销编辑';
+      break;
+    case 'bulkAdd':
+      const ids = new Set(act.recs.map(r => r.id));
+      records = records.filter(r => !ids.has(r.id));
+      msg = '已撤销批量操作';
+      break;
+    case 'clear':
+      records = act.recs.slice();
+      msg = '已撤销清空';
+      break;
+  }
+  save();
+  afterWrite();
+  renderAll();
+  toast(msg);
+});
+
+// ===== 底部导航 =====
+document.getElementById('tabbar').addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  const page = tab.dataset.page;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById('page-' + page).classList.add('active');
+  renderAll();
+});
+
+function renderAll() {
+  renderHome();
+  renderRecords();
+  renderStats();
+  renderSettings();
+  refreshUndoBtn();
+}
+
+// ===== 首页 =====
+let customCountVal = 1;
+let backfillCountVal = 1;
+
+function renderHome() {
+  // 注意：保留 view-badge 元素，只更新文本部分
+  const title = coach ? coach + ' 的记录' : '水上趟数记录';
+  document.getElementById('home-title').innerHTML = esc(title) + (viewMode ? '<span class="view-badge">只读</span>' : '');
+  const now = new Date();
+  const w = ['日','一','二','三','四','五','六'][now.getDay()];
+  document.getElementById('home-date').textContent = todayStr(now) + ' 星期' + w;
+
+  // 补录日期默认今天
+  if (!document.getElementById('backfill-date').value) {
+    document.getElementById('backfill-date').value = todayStr(now);
+  }
+
+  const todayStart = startOfDay(now).getTime();
+  const todayRecs = records.filter(r => r.ts >= todayStart);
+
+  // 今日汇总
+  const summary = document.getElementById('today-summary');
+  if (todayRecs.length === 0) {
+    summary.innerHTML = '<span class="summary-chip">今日暂无记录</span>';
+  } else {
+    const byP = {};
+    todayRecs.forEach(r => byP[r.project] = (byP[r.project] || 0) + r.count);
+    let total = 0;
+    let html = Object.entries(byP).map(([p, c]) => {
+      total += c;
+      return '<span class="summary-chip">' + esc(p) + ' <span class="num">' + c + '</span></span>';
+    }).join('');
+    html += '<span class="summary-chip total">合计 <span class="num">' + total + '</span></span>';
+    summary.innerHTML = html;
+  }
+
+  // 项目卡片（带 -1 按钮）
+  const grid = document.getElementById('project-grid');
+  grid.innerHTML = projects.map(p => {
+    const cnt = todayRecs.filter(r => r.project === p).reduce((s, r) => s + r.count, 0);
+    return '<div class="project-btn" data-project="' + esc(p) + '">' +
+      '<div style="width:100%; cursor:pointer;" class="add-area" data-project="' + esc(p) + '">' +
+        '<span>' + esc(p) + '</span>' +
+        '<span class="count">' + cnt + '</span>' +
+        '<span class="add-hint">点上方 +1 趟</span>' +
+      '</div>' +
+      '<div class="btn-row">' +
+        '<button class="mini-btn minus" data-minus="' + esc(p) + '">−1</button>' +
+        '<button class="mini-btn" data-plus="' + esc(p) + '">+1</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  // 自定义数量下拉
+  const sel = document.getElementById('custom-project');
+  sel.innerHTML = projects.map(p => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('');
+  const sel2 = document.getElementById('backfill-project');
+  sel2.innerHTML = projects.map(p => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('');
+
+  document.querySelectorAll('#custom-count button').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.n) === customCountVal);
+  });
+  document.querySelectorAll('#backfill-count button').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.n) === backfillCountVal);
+  });
+}
+
+// 项目卡片点击 +1 / -1（卡片上半 +1，底部有明确按钮）
+document.getElementById('project-grid').addEventListener('click', e => {
+  e.stopPropagation();
+  const plusBtn = e.target.closest('[data-plus]');
+  const minusBtn = e.target.closest('[data-minus]');
+  const addArea = e.target.closest('.add-area');
+
+  let p, delta;
+  if (plusBtn) { p = plusBtn.dataset.plus; delta = 1; }
+  else if (minusBtn) { p = minusBtn.dataset.minus; delta = -1; }
+  else if (addArea) { p = addArea.dataset.project; delta = 1; }
+  else return;
+
+  addRecord(p, delta, Date.now());
+});
+
+function addRecord(project, count, ts) {
+  const rec = { id: uid(), ts, project, count };
+  records.push(rec);
+  pushUndo({ type: 'add', rec: {...rec} });
+  save();
+  afterWrite();
+  renderAll();
+  const sign = count > 0 ? '+' : '';
+  toast('已记录：' + project + ' ' + sign + count);
+  return rec;
+}
+
+// 自定义数量
+document.querySelectorAll('#custom-count button').forEach(b => {
+  b.addEventListener('click', () => {
+    customCountVal = parseInt(b.dataset.n);
+    document.querySelectorAll('#custom-count button').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+  });
+});
+document.getElementById('btn-custom-add').addEventListener('click', () => {
+  const p = document.getElementById('custom-project').value;
+  if (!p) return;
+  addRecord(p, customCountVal, Date.now());
+});
+
+// 补录历史数量
+document.querySelectorAll('#backfill-count button').forEach(b => {
+  b.addEventListener('click', () => {
+    backfillCountVal = parseInt(b.dataset.n);
+    document.querySelectorAll('#backfill-count button').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected');
+  });
+});
+document.getElementById('btn-backfill-add').addEventListener('click', () => {
+  const date = document.getElementById('backfill-date').value;
+  const p = document.getElementById('backfill-project').value;
+  if (!date) { toast('请选择日期'); return; }
+  if (!p) return;
+  // 不再要求选时间，统一按当天 12:00 入库，避免 NaN
+  const ts = new Date(date + 'T12:00').getTime();
+  if (isNaN(ts)) { toast('日期格式错误'); return; }
+  addRecord(p, backfillCountVal, ts);
+});
+
+// ===== 记录 =====
+function renderRecords() {
+  const list = document.getElementById('records-list');
+  const sorted = records.slice().sort((a, b) => b.ts - a.ts);
+  document.getElementById('records-count').textContent = '共 ' + records.length + ' 条记录 · 合计 ' +
+    records.reduce((s, r) => s + r.count, 0) + ' 趟';
+  if (sorted.length === 0) {
+    list.innerHTML = '<div class="empty">暂无记录，去首页添加吧</div>';
+    return;
+  }
+  list.innerHTML = sorted.map(r => {
+    const isNeg = r.count < 0;
+    const sign = r.count > 0 ? '+' : '';
+    return '<div class="record-item" data-id="' + r.id + '">' +
+      '<div class="record-count ' + (isNeg ? 'neg' : '') + '" data-edit-id="' + r.id + '">' +
+        sign + r.count +
+      '</div>' +
+      '<div class="record-info">' +
+        '<div class="record-project" data-edit-id="' + r.id + '">' + esc(r.project) + '</div>' +
+        '<div class="record-time">' + fmtTime(r.ts) + ' <small>点数字修改</small></div>' +
+      '</div>' +
+      '<div class="record-actions">' +
+        '<button class="edit-btn" data-edit-id="' + r.id + '" title="编辑">✎</button>' +
+        '<button class="del-btn" data-del-id="' + r.id + '" title="删除">✕</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+document.getElementById('records-list').addEventListener('click', e => {
+  const delBtn = e.target.closest('[data-del-id]');
+  const editBtn = e.target.closest('[data-edit-id]');
+  if (delBtn) {
+    const id = delBtn.dataset.delId;
+    const rec = records.find(r => r.id === id);
+    if (!rec) return;
+    showModal('删除记录', '确定删除这条「' + rec.project + ' ' + (rec.count>0?'+':'') + rec.count + '」吗？', () => {
+      records = records.filter(r => r.id !== id);
+      pushUndo({ type: 'del', rec });
+      save();
+      afterWrite();
+      renderAll();
+      toast('已删除');
+    });
+    return;
+  }
+  if (editBtn) {
+    const id = editBtn.dataset.editId;
+    openEditModal(id);
+    return;
+  }
+});
+
+// ===== 编辑记录弹窗 =====
+let editingId = null;
+function openEditModal(id) {
+  const rec = records.find(r => r.id === id);
+  if (!rec) return;
+  editingId = id;
+  const sel = document.getElementById('edit-project');
+  sel.innerHTML = projects.map(p => '<option value="' + esc(p) + '"' + (p===rec.project?' selected':'') + '>' + esc(p) + '</option>').join('');
+  document.getElementById('edit-count').value = rec.count;
+  document.getElementById('edit-date').value = toDateInputValue(rec.ts);
+  document.getElementById('edit-time').value = toTimeInputValue(rec.ts);
+  document.getElementById('edit-title').textContent = '编辑记录';
+  document.getElementById('edit-modal').classList.add('show');
+}
+document.getElementById('edit-cancel').addEventListener('click', () => {
+  document.getElementById('edit-modal').classList.remove('show');
+  editingId = null;
+});
+document.getElementById('edit-modal').addEventListener('click', e => {
+  if (e.target.id === 'edit-modal') {
+    document.getElementById('edit-modal').classList.remove('show');
+    editingId = null;
+  }
+});
+document.getElementById('edit-save').addEventListener('click', () => {
+  if (!editingId) return;
+  const before = records.find(r => r.id === editingId);
+  if (!before) return;
+  const project = document.getElementById('edit-project').value;
+  const count = parseInt(document.getElementById('edit-count').value);
+  const date = document.getElementById('edit-date').value;
+  const time = document.getElementById('edit-time').value || '12:00';
+  if (!project) { toast('请选择项目'); return; }
+  if (isNaN(count)) { toast('数量无效'); return; }
+  const ts = new Date(date + 'T' + time).getTime();
+  if (isNaN(ts)) { toast('日期时间错误'); return; }
+  const after = { ...before, project, count, ts };
+  records = records.map(r => r.id === editingId ? after : r);
+  pushUndo({ type: 'edit', before: {...before}, after: {...after} });
+  save();
+  afterWrite();
+  document.getElementById('edit-modal').classList.remove('show');
+  editingId = null;
+  renderAll();
+  toast('已保存修改');
+});
+
+// ===== 统计 =====
+let statsRange = 'today';
+document.getElementById('range-tabs').addEventListener('click', e => {
+  const t = e.target.closest('.range-tab');
+  if (!t) return;
+  document.querySelectorAll('.range-tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  statsRange = t.dataset.range;
+  renderStats();
+});
+
+function getRangeRecords() {
+  const now = new Date();
+  let start;
+  if (statsRange === 'today') start = startOfDay(now);
+  else if (statsRange === 'week') start = startOfWeek(now);
+  else if (statsRange === 'month') start = startOfMonth(now);
+  else start = new Date(0);
+  return records.filter(r => r.ts >= start.getTime());
+}
+
+function renderStats() {
+  const recs = getRangeRecords();
+  const total = recs.reduce((s, r) => s + r.count, 0);
+  document.getElementById('stats-total').textContent = total;
+
+  const rangeLabels = { today: '今日', week: '本周', month: '本月', all: '全部' };
+  document.getElementById('stats-range-label').textContent = rangeLabels[statsRange] + ' · ' + recs.length + ' 条记录';
+
+  // 按项目
+  const byP = {};
+  recs.forEach(r => byP[r.project] = (byP[r.project] || 0) + r.count);
+  const pEntriesAll = Object.entries(byP);
+  // 过滤掉 <= 0 的，取正数的 max
+  const pEntries = pEntriesAll.sort((a, b) => b[1] - a[1]);
+  const maxP = pEntries.length ? Math.max(...pEntries.map(e => Math.abs(e[1])), 1) : 1;
+  document.getElementById('stats-projects').innerHTML = pEntries.length === 0
+    ? '<div class="empty" style="padding:16px;">暂无数据</div>'
+    : pEntries.map(([p, c]) =>
+        '<div class="bar-row">' +
+          '<div class="bar-label">' + esc(p) + '</div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + (Math.abs(c)/maxP*100) + '%;"></div></div>' +
+          '<div class="bar-value" style="color:' + (c<0?'var(--danger)':'var(--text)') + ';">' + c + '</div>' +
+        '</div>'
+      ).join('');
+
+  // 按日期（近 10 天有数据的）
+  const byD = {};
+  recs.forEach(r => {
+    const d = todayStr(new Date(r.ts));
+    byD[d] = (byD[d] || 0) + r.count;
+  });
+  const dEntries = Object.entries(byD).sort((a, b) => a[0].localeCompare(b[0])).slice(-10);
+  const maxD = dEntries.length ? Math.max(...dEntries.map(e => Math.abs(e[1])), 1) : 1;
+  document.getElementById('stats-dates').innerHTML = dEntries.length === 0
+    ? '<div class="empty" style="padding:16px;">暂无数据</div>'
+    : dEntries.map(([d, c]) =>
+        '<div class="bar-row">' +
+          '<div class="bar-label">' + d.slice(5) + '</div>' +
+          '<div class="bar-track"><div class="bar-fill green" style="width:' + (Math.abs(c)/maxD*100) + '%;"></div></div>' +
+          '<div class="bar-value" style="color:' + (c<0?'var(--danger)':'var(--text)') + ';">' + c + '</div>' +
+        '</div>'
+      ).join('');
+}
+
+// ===== 设置 =====
+function renderSettings() {
+  document.getElementById('coach-name').value = coach;
+  const list = document.getElementById('project-list');
+  list.innerHTML = projects.map((p, i) =>
+    '<div class="project-edit">' +
+      '<input type="text" value="' + esc(p) + '" data-i="' + i + '">' +
+      '<button class="del" data-i="' + i + '">✕</button>' +
+    '</div>'
+  ).join('');
+  // 同步卡片
+  document.getElementById('sync-enabled').checked = !!syncConfig.enabled;
+  document.getElementById('sync-bin-id').value = syncConfig.binId || '';
+  document.getElementById('sync-api-key').value = syncConfig.apiKey || '';
+  document.getElementById('sync-fields').style.display = syncConfig.enabled ? 'block' : 'none';
+  // 更新只读 URL 显示
+  const baseUrl = location.origin + location.pathname;
+  document.getElementById('view-url').textContent = baseUrl + '?view=1';
+}
+
+document.getElementById('btn-save-coach').addEventListener('click', () => {
+  coach = document.getElementById('coach-name').value.trim();
+  save();
+  afterWrite();
+  renderHome();
+  toast('已保存');
+});
+
+document.getElementById('btn-add-project').addEventListener('click', () => {
+  const inp = document.getElementById('new-project');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (projects.includes(name)) { toast('项目已存在'); return; }
+  projects.push(name);
+  save();
+  afterWrite();
+  inp.value = '';
+  renderAll();
+  toast('已添加：' + name);
+});
+
+document.getElementById('project-list').addEventListener('click', e => {
+  const btn = e.target.closest('.del');
+  if (!btn) return;
+  const i = parseInt(btn.dataset.i);
+  const name = projects[i];
+  const hasRecs = records.some(r => r.project === name);
+  const msg = hasRecs
+    ? '项目「' + name + '」下有记录，删除后相关记录会保留但不再归类。确定删除？'
+    : '确定删除项目「' + name + '」？';
+  showModal('删除项目', msg, () => {
+    projects.splice(i, 1);
+    save();
+    afterWrite();
+    renderAll();
+  });
+});
+
+document.getElementById('project-list').addEventListener('change', e => {
+  if (e.target.tagName !== 'INPUT') return;
+  const i = parseInt(e.target.dataset.i);
+  const val = e.target.value.trim();
+  if (!val) { renderSettings(); return; }
+  if (projects.includes(val) && projects[i] !== val) {
+    toast('项目已存在'); renderSettings(); return;
+  }
+  const old = projects[i];
+  projects[i] = val;
+  records.forEach(r => { if (r.project === old) r.project = val; });
+  save();
+  afterWrite();
+  renderAll();
+  toast('已更新');
+});
+
+document.getElementById('btn-export').addEventListener('click', () => {
+  const data = { records, projects, coach, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'water-records-' + todayStr() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('已导出');
+});
+
+document.getElementById('btn-import-trigger').addEventListener('click', () => {
+  document.getElementById('import-file').click();
+});
+
+document.getElementById('import-file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data.records)) throw new Error('bad');
+      const before = records.slice();
+      showModal('导入数据', '将导入 ' + data.records.length + ' 条记录，会覆盖现有数据。确定？', () => {
+        undoStack = []; // 导入后清空撤销栈
+        if (before.length > 0) undoStack.push({ type: 'clear', recs: before });
+        records = data.records;
+        if (Array.isArray(data.projects)) projects = data.projects;
+        if (data.coach !== undefined) coach = data.coach;
+        save();
+        afterWrite();
+        renderAll();
+        toast('导入成功');
+      });
+    } catch (err) {
+      toast('文件格式错误');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+document.getElementById('btn-clear').addEventListener('click', () => {
+  if (records.length === 0) { toast('暂无数据'); return; }
+  const snapshot = records.slice();
+  showModal('清空数据', '将删除所有 ' + records.length + ' 条记录，可通过「撤销」恢复。确定？', () => {
+    records = [];
+    pushUndo({ type: 'clear', recs: snapshot });
+    save();
+    afterWrite();
+    renderAll();
+    toast('已清空（顶部撤销可恢复）');
+  });
+});
+
+// ===== 同步设置事件 =====
+document.getElementById('sync-enabled').addEventListener('change', e => {
+  syncConfig.enabled = e.target.checked;
+  save();
+  document.getElementById('sync-fields').style.display = syncConfig.enabled ? 'block' : 'none';
+  setSyncStatus(syncConfig.enabled ? 'warn' : '', syncConfig.enabled ? '未连接' : '');
+  if (syncConfig.enabled && syncConfig.binId && syncConfig.apiKey) {
+    startSyncPolling();
+    syncPull();
+  } else if (!syncConfig.enabled) {
+    if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+  }
+});
+
+function readSyncFields() {
+  syncConfig.binId = document.getElementById('sync-bin-id').value.trim();
+  syncConfig.apiKey = document.getElementById('sync-api-key').value.trim();
+  save();
+}
+
+document.getElementById('btn-sync-test').addEventListener('click', async () => {
+  readSyncFields();
+  if (!syncConfig.binId) { toast('请填写 Bin ID'); return; }
+  if (!syncConfig.apiKey) { toast('请填写 API Key'); return; }
+  setSyncStatus('syncing', '测试中...');
+  try {
+    const res = await fetch('https://api.jsonbin.io/v3/b/' + syncConfig.binId + '/latest', {
+      method: 'GET',
+      headers: { 'X-Master-Key': syncConfig.apiKey }
+    });
+    if (res.ok) {
+      setSyncStatus('ok', '连接成功');
+      toast('连接成功');
+      startSyncPolling();
+      syncPull();
+    } else if (res.status === 401 || res.status === 403) {
+      setSyncStatus('err', '认证失败');
+      toast('API Key 不正确');
+    } else if (res.status === 404) {
+      setSyncStatus('err', 'Bin 不存在');
+      toast('Bin ID 不存在');
+    } else {
+      setSyncStatus('err', 'HTTP ' + res.status);
+      toast('连接失败：' + res.status);
+    }
+  } catch (e) {
+    setSyncStatus('err', '网络错误');
+    toast('网络错误：' + e.message);
+  }
+});
+
+document.getElementById('btn-sync-upload').addEventListener('click', async () => {
+  readSyncFields();
+  if (!syncConfig.binId || !syncConfig.apiKey) { toast('请先填配置'); return; }
+  if (viewMode) { toast('只读模式不能上传'); return; }
+  await syncPushAll();
+  toast('已上传到云端');
+});
+
+document.getElementById('btn-sync-download').addEventListener('click', async () => {
+  readSyncFields();
+  if (!syncConfig.binId) { toast('请先填 Bin ID'); return; }
+  await syncPull();
+  toast('已从云端下载');
+});
+
+// 只读模式下拦截写入尝试
+document.addEventListener('click', e => {
+  if (!viewMode) return;
+  // 已经被 CSS 隐藏的元素不会触发 click，这里再保险一下
+  const blocked = e.target.closest('#btn-undo, #btn-custom-add, #btn-backfill-add, .edit-btn, .del-btn, .project-btn, .add-btn, #btn-save-coach, #btn-add-project, #btn-clear, #btn-import-trigger');
+  if (blocked) {
+    e.preventDefault();
+    e.stopPropagation();
+    toast('只读模式：教练无操作权限');
+  }
+}, true);
+
+// ===== 确认弹窗 =====
+let modalCb = null;
+function showModal(title, msg, cb) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-msg').textContent = msg;
+  modalCb = cb;
+  document.getElementById('confirm-modal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('confirm-modal').classList.remove('show');
+  modalCb = null;
+}
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+document.getElementById('modal-ok').addEventListener('click', () => {
+  const cb = modalCb;
+  closeModal();
+  if (cb) cb();
+});
+document.getElementById('confirm-modal').addEventListener('click', e => {
+  if (e.target.id === 'confirm-modal') closeModal();
+});
+
+// ===== Toast =====
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ===== 初始化 =====
+renderHome();
+refreshUndoBtn();
+const syncReady = syncConfig.enabled && (syncConfig.provider === 'local' || (syncConfig.binId && syncConfig.apiKey));
+if (syncReady) {
+  setSyncStatus('warn', '连接中...');
+  syncPull().then(() => startSyncPolling());
+} else if (syncConfig.enabled) {
+  setSyncStatus('warn', '未配置');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "water-records-sync",
+  "version": "1.0.0",
+  "description": "水上项目趟数记录 - 同步后端",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
